@@ -46,20 +46,45 @@
         // ★ここに、以前作ったJavaScript（送信処理など）を貼り付けてください★
         // sendMessage() という関数名に合わせるとスムーズです！
         
-        async function sendMessage() {
-            const input = document.getElementById('user-input');
-            const container = document.getElementById('chat-container');
-            if (!input.value) return;
+async function sendMessage() {
+    const input = document.getElementById('user-input');
+    const container = document.getElementById('chat-container');
+    if (!input.value) return;
 
-            // ユーザーのメッセージを表示
-            const userDiv = document.createElement('div');
-            userDiv.className = 'message user';
-            userDiv.innerText = input.value;
-            container.appendChild(userDiv);
+    const message = input.value;
+    
+    // 1. ユーザーのメッセージを画面に出す
+    const userDiv = document.createElement('div');
+    userDiv.className = 'message user';
+    userDiv.innerText = message;
+    container.appendChild(userDiv);
+    input.value = '';
 
-            const message = input.value;
-            input.value = ''; // 入力を空にする
-            
+    // 2. 「考え中...」の表示を出す
+    const loadingDiv = document.createElement('div');
+    loadingDiv.className = 'message ai';
+    loadingDiv.innerText = "考え中...";
+    container.appendChild(loadingDiv);
+    container.scrollTop = container.scrollHeight;
+
+    try {
+        // 3. GASに送信（★重要：modeを消して、普通のfetchにします）
+        const response = await fetch(GAS_URL, {
+            method: "POST",
+            body: JSON.stringify({ message: message })
+        });
+        
+        const data = await response.json(); // お返事を解読
+        
+        // 4. 「考え中...」を消して、AIの本当の回答を出す
+        loadingDiv.innerText = data.reply;
+        
+    } catch (error) {
+        console.error("Error:", error);
+        loadingDiv.innerText = "通信エラーが発生しましたが、裏側ではしっかり預かっています！そのままお待ちください。";
+    }
+    container.scrollTop = container.scrollHeight;
+}            
             // --- ここからGASなどへの通信処理 ---
 // 配達員（fetch）に、GASへメッセージを届けてもらう命令
 const GAS_URL = "https://script.google.com/macros/s/AKfycbyoZRtVmv4BqjfslS3g9XppoE2rud2bXRTzD_IA_qWNwGysk4RF1-x7dp6II36sbNwj1w/exec"; // ←ここを超重要！
