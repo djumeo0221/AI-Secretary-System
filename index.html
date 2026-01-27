@@ -1,18 +1,88 @@
-<div id="ai-chat-bubble" onclick="toggleChat()" style="position: fixed; bottom: 15px; right: 15px; width: 48px; height: 48px; background-color: #007bff; border-radius: 50%; box-shadow: 0 3px 8px rgba(0,0,0,0.3); cursor: pointer; display: flex; align-items: center; justify-content: center; z-index: 9999;">
-  <span style="color: white; font-size: 24px;">💬</span>
-</div>
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AIコンサル秘書 | デモサイト</title>
+    <style>
+        /* ここにデザイン（CSS）を書きます */
+        body { font-family: 'Helvetica Neue', Arial, sans-serif; background: #e5ddd5; margin: 0; display: flex; flex-direction: column; height: 100vh; }
+        
+        /* ヘッダー */
+        header { background: #075e54; color: white; padding: 15px; text-align: center; font-weight: bold; box-shadow: 0 2px 5px rgba(0,0,0,0.2); }
+        
+        /* チャット画面 */
+        #chat-container { flex: 1; overflow-y: auto; padding: 20px; display: flex; flex-direction: column; gap: 10px; }
+        
+        /* 吹き出し共通 */
+        .message { max-width: 75%; padding: 10px 15px; border-radius: 15px; font-size: 15px; position: relative; line-height: 1.4; }
+        
+        /* ユーザーの吹き出し（右側） */
+        .user { align-self: flex-end; background-color: #dcf8c6; color: #303030; border-top-right-radius: 0; }
+        
+        /* AIの吹き出し（左側） */
+        .ai { align-self: flex-start; background-color: white; color: #303030; border-top-left-radius: 0; }
 
-<div id="ai-chat-window" style="display: none; position: fixed; bottom: 75px; right: 15px; width: 85%; max-width: 300px; height: 60vh; max-height: 400px; background: white; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.2); z-index: 9999; overflow: hidden; border: 1px solid #ddd;">
-  <div style="background: #007bff; color: white; padding: 8px 12px; font-weight: bold; display: flex; justify-content: space-between; align-items: center; font-size: 14px;">
-    <span>AI問い合わせ窓口</span>
-    <span onclick="toggleChat()" style="cursor: pointer; font-size: 18px; padding: 2px 5px;">✕</span>
-  </div>
-  <iframe src="https://script.google.com/macros/s/AKfycbyoZRtVmv4BqjfslS3g9XppoE2rud2bXRTzD_IA_qWNwGysk4RF1-x7dp6II36sbNwj1w/exec" style="width: 100%; height: calc(100% - 36px); border: none;"></iframe>
-</div>
+        /* 入力エリア */
+        #input-area { background: #f0f0f0; padding: 10px; display: flex; gap: 10px; }
+        input { flex: 1; padding: 12px; border: none; border-radius: 25px; outline: none; font-size: 16px; }
+        button { background: #075e54; color: white; border: none; padding: 0 20px; border-radius: 25px; cursor: pointer; font-weight: bold; }
+    </style>
+</head>
+<body>
 
-<script>
-  function toggleChat() {
-    var chatWindow = document.getElementById('ai-chat-window');
-    chatWindow.style.display = (chatWindow.style.display === 'none') ? 'block' : 'none';
-  }
-</script>
+    <header>AI導入支援コンサル・チャット</header>
+
+    <div id="chat-container">
+        <div class="message ai">こんにちは！AI導入について、どのようなお悩みがありますか？</div>
+    </div>
+
+    <div id="input-area">
+        <input type="text" id="user-input" placeholder="メッセージを入力...">
+        <button onclick="sendMessage()">送信</button>
+    </div>
+
+    <script>
+        // ★ここに、以前作ったJavaScript（送信処理など）を貼り付けてください★
+        // sendMessage() という関数名に合わせるとスムーズです！
+        
+        async function sendMessage() {
+            const input = document.getElementById('user-input');
+            const container = document.getElementById('chat-container');
+            if (!input.value) return;
+
+            // ユーザーのメッセージを表示
+            const userDiv = document.createElement('div');
+            userDiv.className = 'message user';
+            userDiv.innerText = input.value;
+            container.appendChild(userDiv);
+
+            const message = input.value;
+            input.value = ''; // 入力を空にする
+            
+            // --- ここからGASなどへの通信処理 ---
+// 配達員（fetch）に、GASへメッセージを届けてもらう命令
+const GAS_URL = "https://script.google.com/macros/s/AKfycbyoZRtVmv4BqjfslS3g9XppoE2rud2bXRTzD_IA_qWNwGysk4RF1-x7dp6II36sbNwj1w/exec"; // ←ここを超重要！
+
+try {
+    const response = await fetch(GAS_URL, {
+        method: "POST",
+        mode: "no-cors", // GASと通信するための特別なおまじない
+        body: JSON.stringify({ message: message })
+    });
+
+    // 本来は返信を受け取りますが、GASの仕様上「送信成功」を信じて
+    // AIの返信を表示する処理をここに書きます
+    const aiDiv = document.createElement('div');
+    aiDiv.className = 'message ai';
+    aiDiv.innerText = "メッセージを送信しました！(GAS側で処理中...)"; 
+    container.appendChild(aiDiv);
+    
+} catch (error) {
+    console.error("エラーが発生しました:", error);
+}
+            // --- ----------------------- ---
+        }
+    </script>
+</body>
+</html>
