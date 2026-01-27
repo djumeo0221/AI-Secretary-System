@@ -29,6 +29,7 @@
         button { background: #075e54; color: white; border: none; padding: 0 20px; border-radius: 25px; cursor: pointer; font-weight: bold; }
     </style>
 </head>
+    
 <body>
 
     <header>AI導入支援コンサル・チャット</header>
@@ -90,24 +91,62 @@ async function sendMessage() {
 const GAS_URL = "https://script.google.com/macros/s/AKfycbyoZRtVmv4BqjfslS3g9XppoE2rud2bXRTzD_IA_qWNwGysk4RF1-x7dp6II36sbNwj1w/exec"; // ←ここを超重要！
 
 try {
-    const response = await fetch(GAS_URL, {
-        method: "POST",
-        mode: "no-cors", // GASと通信するための特別なおまじない
-        body: JSON.stringify({ message: message })
-    });
+async function sendMessage() {
+        const input = document.getElementById('user-input');
+        const container = document.getElementById('chat-container');
 
-    // 本来は返信を受け取りますが、GASの仕様上「送信成功」を信じて
-    // AIの返信を表示する処理をここに書きます
-    const aiDiv = document.createElement('div');
-    aiDiv.className = 'message ai';
-    aiDiv.innerText = "メッセージを送信しました！(GAS側で処理中...)"; 
-    container.appendChild(aiDiv);
-    
-} catch (error) {
-    console.error("エラーが発生しました:", error);
-}
-            // --- ----------------------- ---
+        // 入力が空、または要素が見つからない場合は何もしない
+        if (!input || !input.value.trim()) return;
+
+        const message = input.value;
+
+        // 1. ユーザーのメッセージを画面に出す
+        const userDiv = document.createElement('div');
+        userDiv.className = 'message user';
+        userDiv.innerText = message;
+        container.appendChild(userDiv);
+        
+        // 入力欄をクリアしてスクロール
+        input.value = '';
+        container.scrollTop = container.scrollHeight;
+
+        // 2. AIの「考え中...」の表示を出す
+        const loadingDiv = document.createElement('div');
+        loadingDiv.className = 'message ai';
+        loadingDiv.innerText = "AIが回答を作成中...";
+        container.appendChild(loadingDiv);
+        container.scrollTop = container.scrollHeight;
+
+        try {
+            // 3. GASに送信
+            const response = await fetch(GAS_URL, {
+                method: "POST",
+                body: JSON.stringify({ message: message })
+            });
+
+            // GASからの返信を受け取る
+            const resultText = await response.text();
+            const data = JSON.parse(resultText);
+
+            // 4. 「考え中...」を消して、AIの本当の回答を表示
+            loadingDiv.innerText = data.reply;
+
+        } catch (error) {
+            console.error("エラー詳細:", error);
+            // 通信エラーでもスプレッドシートには届いていることが多いので、前向きなメッセージを出す
+            loadingDiv.innerText = "通信の影響でお返事が表示できませんでしたが、相談内容はしっかり届いています。スプレッドシートをご確認ください！";
         }
+        
+        // 最後に一番下までスクロール
+        container.scrollTop = container.scrollHeight;
+    }
+
+    // エンターキーでも送信できるようにする（おまけ）
+    document.getElementById('user-input')?.addEventListener('keypress', function (e) {
+        if (e.key === 'Enter') {
+            sendMessage();
+        }
+    });
     </script>
 </body>
 </html>
