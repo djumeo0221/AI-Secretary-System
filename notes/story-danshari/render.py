@@ -1,9 +1,10 @@
 """Build a 9:16 Instagram-story video from a room-tour clip with timed captions.
-usage: python3 -I render.py INPUT OVERLAY_DIR OUTPUT"""
+usage: python3 -I render.py INPUT OVERLAY_DIR OUTPUT [PLAYBACK_RATE]
+PLAYBACK_RATE: 1.0 = normal, 0.8 = a little slow (default), 2.0 = fast-forward"""
 import json, subprocess, sys
 
 inp, ov, out = sys.argv[1], sys.argv[2], sys.argv[3]
-MAX_MAIN = 22.0   # seconds of (sped-up) room tour
+RATE = float(sys.argv[4]) if len(sys.argv) > 4 else 0.8   # playback rate (slow-ish by default)
 FINALE = 3.5      # freeze-frame with the big title
 
 p = json.loads(subprocess.run(["ffprobe", "-v", "error", "-show_streams", "-show_format", "-of", "json", inp],
@@ -19,14 +20,16 @@ for sd in v.get("side_data_list", []):
 if rot == 90:
     w, h = h, w
 
-speed = max(1.0, dur / MAX_MAIN)
+speed = RATE
 main = dur / speed
 total = main + FINALE
-keep_audio = has_audio and speed <= 1.05
-print(f"input {w}x{h} {dur:.1f}s -> speed x{speed:.2f}, main {main:.1f}s, total {total:.1f}s, audio={'keep' if keep_audio else 'silent'}")
+keep_audio = has_audio and 0.5 <= speed <= 2.0   # atempo keeps the pitch natural in this range
+print(f"input {w}x{h} {dur:.1f}s -> rate x{speed:.2f}, main {main:.1f}s, total {total:.1f}s, audio={'keep' if keep_audio else 'silent'}")
+if total > 60:
+    print("note: longer than 60s; Instagram will split it into several story cards")
 
 # frame the clip into 1080x1920
-if w > h * 0.7:   # landscape / square-ish: blurred fill behind, sharp clip fitted to width
+if w > h * 0.85:   # landscape / square-ish: blurred fill behind, sharp clip fitted to width (3:4 portrait gets cropped to fill)
     frame = (f"[0:v]setpts=PTS/{speed},fps=30,split[a][b];"
              "[a]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,boxblur=30:5,eq=brightness=-0.08[bg];"
              "[b]scale=1080:-2[fg];[bg][fg]overlay=(W-w)/2:(H-h)/2[base0];")
@@ -54,7 +57,7 @@ fc = fc.rstrip(";")
 
 cmd = ["ffmpeg", "-y", "-v", "error", "-i", inp] + inputs
 if keep_audio:
-    fc += f";[0:a]apad=pad_dur={FINALE}[aout]"
+    fc += f";[0:a]atempo={speed},apad=pad_dur={FINALE}[aout]"
     amap = ["-map", "[aout]"]
 else:
     cmd += ["-f", "lavfi", "-t", f"{total:.3f}", "-i", "anullsrc=r=44100:cl=stereo"]
